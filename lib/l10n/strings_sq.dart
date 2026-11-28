@@ -100,7 +100,7 @@ const Map<String, String> sqFa = {
   'sq.startChat': 'گفتگو را شروع کنید',
   'sq.msgMembers': 'با اعضای گروه پیام دهید',
   'sq.tools': 'ابزارهای گروه',
-  'sq.groupPhoto': 'عکس پروفایل گروه',
+  'sq.groupPhoto': 'عکس نمایه گروه',
   'sq.groupPhotoSub': 'انتخاب یا تغییر عکس گروه',
   'sq.editInfo': 'ویرایش اطلاعات گروه',
   'sq.editInfoSub': 'تغییر نام و توضیحات',

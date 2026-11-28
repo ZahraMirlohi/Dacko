@@ -88,7 +88,7 @@ const Map<String, String> authFa = {
   'ob.username_checking': 'دارم چک می‌کنم...',
   'ob.add_photo': 'عکس بذار',
   'ob.change_photo': 'عوض کردن عکس',
-  'ob.username_save_error': 'نام کاربری ذخیره نشد؛ بعداً از پروفایل می‌تونی بذاری.',
+  'ob.username_save_error': 'نام کاربری ذخیره نشد؛ بعداً از نمایه می‌تونی بذاری.',
   'ob.goal_title': 'اول از همه، دنبال چی هستی؟',
   'ob.goal_sub': 'هر تعداد که خواستی انتخاب کن. از اولین انتخابت، اولین کار رو پیشنهاد می‌دیم.',
   'ob.goal_health': 'سلامتی و ورزش',

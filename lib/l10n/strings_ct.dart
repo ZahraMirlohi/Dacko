@@ -50,7 +50,7 @@ const Map<String, String> ctFa = {
   'ct.bf.accept': 'قبول درخواست',
   'ct.bf.reject': 'رد درخواست',
   'ct.bf.sendReq': 'ارسال درخواست',
-  'ct.bf.completePersonality': 'تکمیل پروفایل شخصیت',
+  'ct.bf.completePersonality': 'تکمیل نمایه شخصیت',
   'ct.chat.login': 'لطفاً وارد حساب کاربری خود شوید',
   'ct.chat.nouser': 'کاربر مقابل پیدا نشد',
   'ct.chat.blocked': 'کاربر مسدود شد',

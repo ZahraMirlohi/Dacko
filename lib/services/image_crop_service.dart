@@ -23,14 +23,14 @@ class ImageCropService {
         maxHeight: 1080,
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: 'کراپ عکس پروفایل',
+            toolbarTitle: 'کراپ عکس نمایه',
             toolbarColor: primaryColor ?? Colors.blue,
             toolbarWidgetColor: Colors.white,
             initAspectRatio: CropAspectRatioPreset.square,
             lockAspectRatio: true,
           ),
           IOSUiSettings(
-            title: 'کراپ عکس پروفایل',
+            title: 'کراپ عکس نمایه',
             aspectRatioLockEnabled: true,
           ),
           if (kIsWeb)

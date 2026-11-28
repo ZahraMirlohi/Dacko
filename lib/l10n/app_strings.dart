@@ -132,7 +132,7 @@ class AppStrings {
     'settings.discoverable_hint': 'اگر خاموش باشد در لیست پیشنهادها دیده نمی‌شوی.',
     'settings.notif_note': 'اعلان پیام و درخواست جدید وقتی برنامه باز یا در پس‌زمینه باشد می‌آید. برای وقتی که کاملاً بسته است، هنوز سرور اعلان وصل نشده.',
     'settings.section_privacy': 'حریم خصوصی',
-    'settings.private_profile': 'پروفایل خصوصی',
+    'settings.private_profile': 'نمایه خصوصی',
     'settings.private_profile_hint': 'فقط وقتی سرورش آماده شد روشن می‌شه.',
     'settings.section_account': 'حساب کاربری',
     'settings.logout': 'خروج از حساب',
@@ -199,7 +199,7 @@ class AppStrings {
     'streak.record': 'رکورد {n}',
     'streak.days': 'روز',
 
-    'profile.title': 'پروفایل',
+    'profile.title': 'نمایه',
     'profile.stat_age': 'امتیاز XP',
     'profile.stat_level': 'سطح فعلی',
     'profile.stat_streak': 'استریک جاری',

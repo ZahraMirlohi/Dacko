@@ -19,7 +19,7 @@ class NavItems {
     ),
     BottomNavItem(
       icon: Icons.person_outline,
-      label: 'پروفایل',
+      label: 'نمایه',
     ),
   ];
 }

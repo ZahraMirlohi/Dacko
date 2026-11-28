@@ -83,7 +83,7 @@ const Map<String, String> adFa = {
   'ad.cg.tasks': 'تسک',
   'ad.cg.xp': 'امتیاز XP',
   'ad.cg.dailyMessage': 'یه جرقه',
-  'ad.cg.continue': 'برگرد به میدان',
+  'ad.cg.continue': 'برگرد به برنامه',
 
   // تایمر عادت
   'ad.tmr.start': 'شروع',

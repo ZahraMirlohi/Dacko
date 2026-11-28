@@ -101,8 +101,8 @@ const Map<String, String> authFa = {
   'ob.task_sub': 'یه کار کوچیک برای امروز. کوچیک که می‌گم یعنی خیلی کوچیک.',
   'ob.task_custom': 'یا خودت بنویس',
   'ob.task_create': 'بساز',
-  'ob.task_created': 'ساخته شد. توی میدان منتظرته.',
-  'ob.task_error': 'ساخته نشد؛ بعداً از میدان اضافه‌ش کن.',
+  'ob.task_created': 'ساخته شد. توی برنامه منتظرته.',
+  'ob.task_error': 'ساخته نشد؛ بعداً از برنامه اضافه‌ش کن.',
   'ob.sug_health_1': 'یه لیوان آب بخور',
   'ob.sug_health_2': 'ده دقیقه پیاده‌روی',
   'ob.sug_health_3': 'پنج دقیقه کشش',
@@ -137,7 +137,7 @@ const Map<String, String> authFa = {
   'ob.remind_time': 'ساعت یادآوری',
   'ob.finish': 'بریم سراغ ماجراجویی',
   'ob.finish_title': 'آماده‌ای، قهرمان',
-  'ob.finish_sub': 'میدان منتظرته.',
+  'ob.finish_sub': 'برنامه منتظرته.',
 };
 
 const Map<String, String> authEn = {

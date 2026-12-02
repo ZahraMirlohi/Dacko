@@ -476,7 +476,10 @@ class _ArenaScreenState extends State<ArenaScreen>
     final double p = _currentProgress.clamp(0.0, 1.0);
     final int percent = (p * 100).round();
 
-    return Padding(
+    return GestureDetector(
+     behavior: HitTestBehavior.opaque,
+     onTap: () => setState(() => _collapsed = false),
+     child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
       child: Row(
         children: [
@@ -549,7 +552,7 @@ class _ArenaScreenState extends State<ArenaScreen>
           _buildAddButton(theme, 42),
         ],
       ),
-    );
+    ));
   }
 
   // ==================== نیم‌دایرهٔ پیشرفت (روی پس‌زمینه) ====================

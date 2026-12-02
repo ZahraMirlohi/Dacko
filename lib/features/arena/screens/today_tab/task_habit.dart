@@ -443,37 +443,8 @@ extension TodayTabStateTaskHabit on TodayTabState {
       newCompletedSubHabits.add(subHabit);
     }
 
-    final updatedHabit = Habit(
-      id: habit.id,
-      userId: habit.userId,
-      title: habit.title,
-      description: habit.description,
-      subHabits: habit.subHabits,
-      completedSubHabits: newCompletedSubHabits,
-      iconName: habit.iconName,
-      iconColor: habit.iconColor,
-      backgroundColor: habit.backgroundColor,
-      frequencyType: habit.frequencyType,
-      dailyIntervalDays: habit.dailyIntervalDays,
-      weeklyDays: habit.weeklyDays,
-      weeklyIntervalWeeks: habit.weeklyIntervalWeeks,
-      monthlyDays: habit.monthlyDays,
-      monthlyIntervalMonths: habit.monthlyIntervalMonths,
-      timeOfDay: habit.timeOfDay,
-      reminders: habit.reminders,
-      xpReward: habit.xpReward,
-      currentStreak: habit.currentStreak,
-      bestStreak: habit.bestStreak,
-      isActive: habit.isActive,
-      createdAt: habit.createdAt,
-      updatedAt: DateTime.now(),
-      groupId: habit.groupId,
-      startDate: habit.startDate,
-      endDate: habit.endDate,
-      challengeId: habit.challengeId,
-      questId: habit.questId,
-      timerSetting: habit.timerSetting,
-    );
+    final updatedHabit =
+        habit.copyWith(completedSubHabits: newCompletedSubHabits);
 
     final syncProvider = Provider.of<SyncProvider>(context, listen: false);
 

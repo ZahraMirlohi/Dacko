@@ -155,6 +155,7 @@ extension TodayTabStateCalculateData on TodayTabState {
       _currentUserId = user.id;
 
       final syncProvider = Provider.of<SyncProvider>(context, listen: false);
+      if (_isViewingToday) await syncProvider.resetSubHabitsIfNewDay();
 
       List<Habit> allHabits = [];
       if (syncProvider.habits.isNotEmpty) {
@@ -242,6 +243,12 @@ extension TodayTabStateCalculateData on TodayTabState {
       _resetTotalItems();
 
       // مرور دیروز و پرسش‌های مربی؛ بعد از نمایش امروز و فقط وقتی امروز دیده می‌شود
+      if (_isViewingToday) {
+        unawaited(NotificationService.instance.replaceDoneToday({
+          for (final e in _habitCompletionStatus.entries)
+            if (e.value) e.key,
+        }));
+      }
       if (_isViewingToday && mounted) {
         unawaited(runDailyFlows(context, onChanged: _loadData));
       }
@@ -258,7 +265,14 @@ extension TodayTabStateCalculateData on TodayTabState {
   Future<void> _markHabitCompleted(Habit habit) async {
     if (!mounted || !_isViewingToday) return;
 
-    final level = await showDialog<CompletionLevel>(
+    // اگر هیچ‌کدام از سطح‌های کامل/نیمه/پایه تعریف نشده، فقط تیک می‌خورد (بدون پرسش)
+    bool defined(String? v) => v != null && v.trim().isNotEmpty;
+    final hasLevels = defined(habit.fullDescription) ||
+        defined(habit.halfDescription) ||
+        defined(habit.basicDescription);
+    final level = !hasLevels
+        ? CompletionLevel.full
+        : await showDialog<CompletionLevel>(
       context: context,
       barrierDismissible: true,
       builder: (context) => CompletionLevelPicker(
@@ -290,6 +304,7 @@ extension TodayTabStateCalculateData on TodayTabState {
     });
 
     _calculateAndUpdateProgress();
+    unawaited(NotificationService.instance.setHabitDoneToday(habit.id, true));
 
     final xpEarned = (habit.xpReward * level.xpMultiplier / 100).round();
     SoundService.instance
@@ -504,6 +519,7 @@ extension TodayTabStateCalculateData on TodayTabState {
     });
 
     _calculateAndUpdateProgress();
+    unawaited(NotificationService.instance.setHabitDoneToday(habit.id, false));
 
     Future.microtask(() async {
       try {

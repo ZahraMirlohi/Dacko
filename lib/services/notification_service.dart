@@ -104,6 +104,47 @@ class NotificationService {
   }
 
   static const int _streakId = 1002;
+  static const String _kDone = 'notif_done_today';
+
+  String _todayKey() {
+    final n = DateTime.now();
+    return '${n.year}-${n.month}-${n.day}';
+  }
+
+  // عادت‌هایی که امروز تیک خورده‌اند؛ یادآورِ امروزشان نباید بیاید
+  Future<Set<String>> _doneToday() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getStringList(_kDone) ?? const [];
+      if (raw.isEmpty || raw.first != _todayKey()) return {};
+      return raw.skip(1).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _saveDone(Set<String> ids) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList(_kDone, [_todayKey(), ...ids]);
+    } catch (_) {}
+  }
+
+  /// با هر تیک یا برداشتن تیک صدا زده می‌شود؛ یادآورها بی‌صدا دوباره چیده می‌شوند
+  Future<void> setHabitDoneToday(String habitId, bool done) async {
+    final ids = await _doneToday();
+    if (done ? !ids.add(habitId) : !ids.remove(habitId)) return;
+    await _saveDone(ids);
+    refreshSoon();
+  }
+
+  /// همگام‌سازی با وضعیت واقعی امروز (مثلاً تیک زده‌شده روی دستگاه دیگر)
+  Future<void> replaceDoneToday(Set<String> ids) async {
+    final old = await _doneToday();
+    if (old.length == ids.length && old.containsAll(ids)) return;
+    await _saveDone(ids);
+    refreshSoon();
+  }
   static const int _habitBase = 10000; // 10000..10199 برای یادآور عادت‌ها
 
   /// بر اساس تنظیمات فعلی، یادآورها را می‌گذارد یا برمی‌دارد.
@@ -123,12 +164,18 @@ class NotificationService {
 
       final lang = settings.language;
       final now = tz.TZDateTime.now(tz.local);
+      final done = await _doneToday();
+      final todays = LocalStorageService()
+          .getHabits()
+          .where((h) => h.isActive && h.shouldDoOnDate(DateTime(now.year, now.month, now.day)))
+          .toList();
+      final allDone = todays.isNotEmpty && todays.every((h) => done.contains(h.id));
 
       if (settings.notifHabits) {
         final t = await reminderTime();
         var when = tz.TZDateTime(
             tz.local, now.year, now.month, now.day, t.hour, t.minute);
-        if (!when.isAfter(now)) when = when.add(const Duration(days: 1));
+        if (!when.isAfter(now) || allDone) when = when.add(const Duration(days: 1));
         final n = Random().nextInt(30) + 1; // تعداد notif.body در app_strings
         await _plugin.zonedSchedule(
           _dailyId,
@@ -141,12 +188,13 @@ class NotificationService {
               UILocalNotificationDateInterpretation.absoluteTime,
           matchDateTimeComponents: DateTimeComponents.time,
         );
-        await _scheduleHabitReminders(lang, now);
+        await _scheduleHabitReminders(lang, now, done);
       }
 
       if (settings.notifStreak) {
         var when = tz.TZDateTime(tz.local, now.year, now.month, now.day, 21, 30);
-        if (!when.isAfter(now)) when = when.add(const Duration(days: 1));
+        // با یک تیک امروز، استریک امن است و هشدارش لازم نیست
+        if (!when.isAfter(now) || done.isNotEmpty) when = when.add(const Duration(days: 1));
         await _plugin.zonedSchedule(
           _streakId,
           AppStrings.t(lang, 'notif.title'),
@@ -165,7 +213,8 @@ class NotificationService {
   }
 
   // یادآور ساعتی هر عادت برای ۷ روز آینده؛ با هر بار باز شدن برنامه تازه می‌شود
-  Future<void> _scheduleHabitReminders(String lang, tz.TZDateTime now) async {
+  Future<void> _scheduleHabitReminders(
+      String lang, tz.TZDateTime now, Set<String> done) async {
     var id = _habitBase;
     final habits = LocalStorageService().getHabits();
     for (final h in habits) {
@@ -173,6 +222,7 @@ class NotificationService {
         for (var d = 0; d < 7 && id < _habitBase + 200; d++) {
           final day = now.add(Duration(days: d));
           if (!h.shouldDoOnDate(DateTime(day.year, day.month, day.day))) continue;
+          if (d == 0 && done.contains(h.id)) continue; // امروز انجام شده
           final when = tz.TZDateTime(
               tz.local, day.year, day.month, day.day, r.hour, r.minute);
           if (!when.isAfter(now)) continue;

@@ -35,7 +35,8 @@ class SyncProvider extends ChangeNotifier {
   StreamSubscription<dynamic>? _authSub;
   StreamSubscription<InternetConnectionStatus>? _connSub;
   final Map<String, int> _opFailures = {};
-  static const int _maxOpRetries = 5;
+  static const int _maxOpRetries = 3;
+  Timer? _retryTimer;
   int _opCounter = 0;
 
   bool get isCleared => _isCleared; // جدید
@@ -62,6 +63,15 @@ class SyncProvider extends ChangeNotifier {
       notifyListeners();
 
       _checkConnectivity();
+
+      // صف آفلاین تا خالی شدن هر ۱۵ ثانیه دوباره تلاش می‌شود؛ قبلاً فقط با تغییر اتصال
+      // یا باز شدن برنامه تلاش می‌شد و «n تغییر داره به سرور می‌ره» برای همیشه می‌ماند
+      _retryTimer?.cancel();
+      _retryTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+        if (_isOnline && !_isSyncing && _currentUserId != null && hasOfflineOperations) {
+          flushPendingOperations();
+        }
+      });
 
       if (_isOnline && _currentUserId != null) {
         _syncAllData();
@@ -128,6 +138,7 @@ class SyncProvider extends ChangeNotifier {
   void dispose() {
     _authSub?.cancel();
     _connSub?.cancel();
+    _retryTimer?.cancel();
     super.dispose();
   }
 
@@ -376,7 +387,20 @@ class SyncProvider extends ChangeNotifier {
     }
   }
 
+  bool _flushing = false;
+
   Future<void> _syncOfflineOperations() async {
+    if (_flushing) return; // جلوگیری از ارسال دوبارهٔ یک عملیات
+    _flushing = true;
+    try {
+      await _flushOps();
+    } finally {
+      _flushing = false;
+      notifyListeners(); // تا نوار «n تغییر» با صف خالی‌شده تازه شود
+    }
+  }
+
+  Future<void> _flushOps() async {
     final operations = _localStorage.getOfflineOperations();
     if (operations.isEmpty) return;
 
@@ -705,6 +729,21 @@ class SyncProvider extends ChangeNotifier {
       }
     }
     await _queueOnly(OperationType.createHabit, data);
+  }
+
+  /// تیک زیرعادت‌ها مال همان روزی‌ست که زده شده؛ روز بعد باید خالی باشد.
+  /// ملاک: آخرین تغییر عادت در روزی قبل از امروز بوده.
+  Future<void> resetSubHabitsIfNewDay() async {
+    final now = DateTime.now();
+    final startOfToday = DateTime(now.year, now.month, now.day);
+    final stale = habits
+        .where((h) =>
+            h.completedSubHabits.isNotEmpty &&
+            h.updatedAt.toLocal().isBefore(startOfToday))
+        .toList();
+    for (final h in stale) {
+      await updateHabitSmart(h.copyWith(completedSubHabits: const []));
+    }
   }
 
   Future<void> updateHabitSmart(Habit habit) async {

@@ -22,6 +22,7 @@ import '/core/app_palette.dart';
 import '/l10n/app_strings.dart';
 import '/providers/theme_provider.dart';
 import 'dart:async';
+import '/services/notification_service.dart';
 import '/models/offline_operation.dart';
 import '../models/habit_time_tracking.dart';
 import '../widgets/habit_timer_widget.dart';

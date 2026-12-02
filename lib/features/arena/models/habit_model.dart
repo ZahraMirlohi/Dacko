@@ -81,6 +81,45 @@ class Habit {
     this.targetValue,
   });
 
+  /// نسخهٔ کپی با تغییر کم؛ همهٔ فیلدها (از جمله توضیح سطح‌ها) حفظ می‌شوند
+  Habit copyWith({List<String>? completedSubHabits, TimerSetting? timerSetting}) =>
+      Habit(
+        id: id,
+        userId: userId,
+        title: title,
+        description: description,
+        subHabits: subHabits,
+        completedSubHabits: completedSubHabits ?? this.completedSubHabits,
+        iconName: iconName,
+        iconColor: iconColor,
+        backgroundColor: backgroundColor,
+        frequencyType: frequencyType,
+        dailyIntervalDays: dailyIntervalDays,
+        weeklyDays: weeklyDays,
+        weeklyIntervalWeeks: weeklyIntervalWeeks,
+        monthlyDays: monthlyDays,
+        monthlyIntervalMonths: monthlyIntervalMonths,
+        timeOfDay: timeOfDay,
+        reminders: reminders,
+        xpReward: xpReward,
+        currentStreak: currentStreak,
+        bestStreak: bestStreak,
+        isActive: isActive,
+        createdAt: createdAt,
+        updatedAt: DateTime.now(),
+        groupId: groupId,
+        startDate: startDate,
+        endDate: endDate,
+        challengeId: challengeId,
+        questId: questId,
+        packageId: packageId,
+        timerSetting: timerSetting ?? this.timerSetting,
+        fullDescription: fullDescription,
+        halfDescription: halfDescription,
+        basicDescription: basicDescription,
+        targetValue: targetValue,
+      );
+
   // بررسی اینکه عادت هنوز منقضی نشده است
   bool isNotExpired() {
     // اگر ماموریت است (questId دارد)، تاریخ انقضا ندارد

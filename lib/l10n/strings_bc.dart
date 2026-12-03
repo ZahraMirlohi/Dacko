@@ -179,6 +179,10 @@ const Map<String, String> bcFa = {
   'bc.act.image': 'در حال ارسال عکس...',
   'bc.chat.msg': 'پیام',
   'bc.chat.notBuddy': 'برای پیام دادن ابتدا باید هم‌مسیر شوید',
+  'bc.pv.title': 'پیش‌نمایش پیام',
+  'bc.pv.send': 'ارسال',
+  'bc.pv.cancel': 'انصراف',
+  'bc.pl.empty': 'هنوز آهنگی در این چت نیست',
 };
 
 const Map<String, String> bcEn = {
@@ -361,5 +365,9 @@ const Map<String, String> bcEn = {
   'bc.act.image': 'Sending a photo...',
   'bc.chat.msg': 'Message',
   'bc.chat.notBuddy': 'You need to be buddies before you can message',
+  'bc.pv.title': 'Message preview',
+  'bc.pv.send': 'Send',
+  'bc.pv.cancel': 'Cancel',
+  'bc.pl.empty': 'No songs in this chat yet',
 };
 

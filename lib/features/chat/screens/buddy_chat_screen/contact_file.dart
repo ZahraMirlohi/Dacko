@@ -466,6 +466,102 @@ extension _BuddyChatScreenStateContactFile on _BuddyChatScreenState {
     }
   }
 
+  // پیش‌نمایش پیام چندرسانه‌ای؛ فقط با تأیید کاربر ارسال می‌شود
+  Future<void> _confirmThenSend({
+    required String text,
+    required MessageType type,
+    required Map<String, dynamic> metadata,
+  }) async {
+    final theme = Provider.of<ThemeProvider>(context, listen: false);
+    Widget preview;
+    try {
+      if (metadata['is_progress_card'] == true) {
+        preview = _buildProgressCard(
+          ChatMessage(
+              id: 'preview',
+              conversationId: '',
+              senderId: '',
+              content: text,
+              type: type,
+              metadata: metadata,
+              createdAt: DateTime.now()),
+          true,
+          theme,
+          theme.primaryColor,
+        );
+      } else if (metadata['is_today_list_widget'] == true) {
+        preview = TodayHabitsListWidget(
+            data: TodayHabitsList.fromMetadata(metadata), isMe: true);
+      } else {
+        preview = WeeklyPerformanceWidget(
+            data: WeeklyHabitPerformance.fromMetadata(metadata), isMe: true);
+      }
+    } catch (_) {
+      preview = Text(text);
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.tr('bc.pv.title')),
+        content: SingleChildScrollView(child: preview),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(ctx.tr('bc.pv.cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(ctx.tr('bc.pv.send'))),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      _sendMessage(text: text, type: type, metadata: metadata);
+    }
+  }
+
+  // ==================== لیست آهنگ‌های چت ====================
+  void _showPlaylist() {
+    final songs = _messages
+        .where((m) =>
+            !m.isDeleted &&
+            m.metadata != null &&
+            (m.metadata!['type'] == 'music' || m.metadata!['type'] == 'audio') &&
+            ((m.metadata!['file_url'] as String?) ?? '').isNotEmpty)
+        .toList()
+        .reversed
+        .toList();
+    final audio = AudioPlayerService();
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: songs.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.all(32),
+                child: Center(child: Text(ctx.tr('bc.pl.empty'))),
+              )
+            : ListView.builder(
+                shrinkWrap: true,
+                itemCount: songs.length,
+                itemBuilder: (_, i) {
+                  final url = songs[i].metadata!['file_url'] as String;
+                  final name = (songs[i].metadata!['file_name'] as String?) ??
+                      ctx.tr('bc.k007');
+                  return ListTile(
+                    leading: Icon(audio.isPlayingUrl(url)
+                        ? Icons.graphic_eq
+                        : Icons.music_note),
+                    title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      audio.play(url, fileName: name).catchError((_) {});
+                    },
+                  );
+                },
+              ),
+      ),
+    );
+  }
+
   // ==================== ارسال موزیک ====================
   Future<void> _sendMusic() async {
     _broadcastActivity('music');

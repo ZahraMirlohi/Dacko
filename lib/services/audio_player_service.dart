@@ -80,6 +80,7 @@ class AudioPlayerService extends ChangeNotifier {
         _isLoading = false;
         _isBuffering = false;
         notifyListeners();
+        unawaited(stop()); // پایان آهنگ: نوار خودش بسته شود
       }
 
       if (state == ProcessingState.idle && _isLoading) {

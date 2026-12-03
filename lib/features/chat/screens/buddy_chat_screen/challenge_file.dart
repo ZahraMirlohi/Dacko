@@ -309,7 +309,7 @@ extension _BuddyChatScreenStateChallengeFile on _BuddyChatScreenState {
 ━━━━━━━━━━━━━━━━━━━━
 ''';
 
-      _sendMessage(
+      _confirmThenSend(
         text: widgetText,
         type: MessageType.text,
         metadata: {
@@ -401,7 +401,7 @@ extension _BuddyChatScreenStateChallengeFile on _BuddyChatScreenState {
 ━━━━━━━━━━━━━━━━━━━━
 ''';
 
-      _sendMessage(
+      _confirmThenSend(
         text: widgetText,
         type: MessageType.text,
         metadata: {

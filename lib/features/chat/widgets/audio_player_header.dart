@@ -7,7 +7,9 @@ import '/providers/theme_provider.dart';
 import '/core/dk.dart';
 
 class AudioPlayerHeader extends StatefulWidget {
-  const AudioPlayerHeader({super.key});
+  /// کلیک روی آیکون آهنگ: لیست آهنگ‌های چت
+  final VoidCallback? onPlaylist;
+  const AudioPlayerHeader({super.key, this.onPlaylist});
 
   @override
   State<AudioPlayerHeader> createState() => _AudioPlayerHeaderState();
@@ -88,11 +90,9 @@ class _AudioPlayerHeaderState extends State<AudioPlayerHeader> {
       return const SizedBox.shrink();
     }
 
-    final bool isActive = _isPlaying || _isLoading || _isBuffering;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      height: isActive ? 68 : 0, // از 64 به 68
+    // با مکث، نوار می‌ماند (فقط ✕ آن را می‌بندد)
+    return SizedBox(
+      height: 68,
       child: Container(
         height: 68, // از 64 به 68
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -110,8 +110,10 @@ class _AudioPlayerHeaderState extends State<AudioPlayerHeader> {
         ),
         child: Row(
           children: [
-            // آیکون
-            Container(
+            // آیکون (کلیک: لیست آهنگ‌ها)
+            GestureDetector(
+              onTap: widget.onPlaylist,
+              child: Container(
               width: 36,
               height: 36,
               decoration: BoxDecoration(
@@ -149,6 +151,7 @@ class _AudioPlayerHeaderState extends State<AudioPlayerHeader> {
                           color: primaryColor,
                           size: 18,
                         ),
+              ),
             ),
             const SizedBox(width: 10),
 

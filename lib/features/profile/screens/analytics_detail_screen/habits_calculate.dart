@@ -556,43 +556,6 @@ extension _AnalyticsDetailScreenStateHabitsCalculate on _AnalyticsDetailScreenSt
               style: TextStyle(fontSize: 13, color: theme.textSecondaryColor),
             ),
           ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(child: _sectionTitle(theme, ctx.tr('an.rec_medals'))),
-            _soonBadge(theme),
-          ],
-        ),
-        const SizedBox(height: 10),
-        _whiteCard(
-          theme,
-          radius: 24,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: theme.primarySoft,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(Icons.military_tech_rounded,
-                    size: 22, color: theme.textColor),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  ctx.tr('an.rec_medals_soon'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: theme.textSecondaryColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }

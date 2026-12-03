@@ -296,7 +296,7 @@ class _BuddyChatScreenState extends State<BuddyChatScreen>
         child: SafeArea(
           child: Column(
             children: [
-              const AudioPlayerHeader(),
+              AudioPlayerHeader(onPlaylist: _showPlaylist),
               Expanded(
                 child: Stack(
                   children: [

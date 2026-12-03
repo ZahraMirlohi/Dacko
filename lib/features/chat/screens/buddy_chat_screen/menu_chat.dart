@@ -167,7 +167,7 @@ extension _BuddyChatScreenStateMenuChat on _BuddyChatScreenState {
 💪 ادامه بده! به قهرمانی نزدیک میشی!
 ''';
 
-      _sendMessage(
+      _confirmThenSend(
         text: progressText,
         type: MessageType.progress,
         metadata: {

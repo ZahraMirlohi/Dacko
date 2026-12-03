@@ -160,7 +160,6 @@ class _AnalyticsDetailScreenState extends State<AnalyticsDetailScreen>
                             () => _pushSub(
                               context.tr('an.sec_drops'),
                               _buildDropsBody,
-                              bottomBuilder: _buildDropsCta,
                             ),
                           ),
                         ],

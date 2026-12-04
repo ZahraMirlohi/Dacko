@@ -5,7 +5,6 @@
 
 import '/core/logging/app_logger.dart';
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -100,7 +99,7 @@ class NotificationService {
   /// چند ذخیرهٔ پشت‌سرهم یک بار زمان‌بندی را تازه می‌کند
   void refreshSoon() {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(seconds: 3), () => reschedule());
+    _debounce = Timer(const Duration(seconds: 1), () => reschedule());
   }
 
   static const int _streakId = 1002;
@@ -155,7 +154,8 @@ class NotificationService {
     if (!_ready) return;
     try {
       await _plugin.cancel(_dailyId);
-      await _plugin.cancel(_streakId);
+      await _plugin.cancel(_streakId); // هشدار استریک حذف شده؛ برای نصب‌های قدیمی پاک می‌شود
+      await _plugin.cancel(_morningId);
       for (var i = 0; i < 200; i++) {
         await _plugin.cancel(_habitBase + i);
       }
@@ -169,47 +169,37 @@ class NotificationService {
           .getHabits()
           .where((h) => h.isActive && h.shouldDoOnDate(DateTime(now.year, now.month, now.day)))
           .toList();
-      final allDone = todays.isNotEmpty && todays.every((h) => done.contains(h.id));
+      // با یک تیک (یا نبودن عادتِ امروز) یادآورهای صبح و شب امروز لازم نیست
+      final skipToday = done.isNotEmpty || todays.isEmpty;
 
       if (settings.notifHabits) {
         final t = await reminderTime();
-        var when = tz.TZDateTime(
-            tz.local, now.year, now.month, now.day, t.hour, t.minute);
-        if (!when.isAfter(now) || allDone) when = when.add(const Duration(days: 1));
-        final n = Random().nextInt(30) + 1; // تعداد notif.body در app_strings
-        await _plugin.zonedSchedule(
-          _dailyId,
-          AppStrings.t(lang, 'notif.title'),
-          AppStrings.t(lang, 'notif.body$n'),
-          when,
-          _details('daily_reminder', AppStrings.t(lang, 'notif.channel')),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          matchDateTimeComponents: DateTimeComponents.time,
-        );
+        await _scheduleDaily(_morningId, lang, 'notif.morning', 8, 0, now, skipToday, 'daily_reminder');
+        await _scheduleDaily(_dailyId, lang, 'notif.evening', t.hour, t.minute, now, skipToday, 'daily_reminder');
         await _scheduleHabitReminders(lang, now, done);
-      }
-
-      if (settings.notifStreak) {
-        var when = tz.TZDateTime(tz.local, now.year, now.month, now.day, 21, 30);
-        // با یک تیک امروز، استریک امن است و هشدارش لازم نیست
-        if (!when.isAfter(now) || done.isNotEmpty) when = when.add(const Duration(days: 1));
-        await _plugin.zonedSchedule(
-          _streakId,
-          AppStrings.t(lang, 'notif.title'),
-          AppStrings.v(lang, 'notif.streak'),
-          when,
-          _details('streak_warning', AppStrings.t(lang, 'notif.streakChannel')),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          matchDateTimeComponents: DateTimeComponents.time,
-        );
       }
     } catch (e, stk) {
       Log.e('notification', 'NotificationService schedule failed: $e', error: e, stack: stk);
     }
+  }
+
+  static const int _morningId = 1003;
+
+  Future<void> _scheduleDaily(int id, String lang, String base, int hour, int minute,
+      tz.TZDateTime now, bool skipToday, String channel) async {
+    var when = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (!when.isAfter(now) || skipToday) when = when.add(const Duration(days: 1));
+    await _plugin.zonedSchedule(
+      id,
+      AppStrings.t(lang, 'notif.title'),
+      AppStrings.v(lang, base),
+      when,
+      _details(channel, AppStrings.t(lang, 'notif.channel')),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
   }
 
   // یادآور ساعتی هر عادت برای ۷ روز آینده؛ با هر بار باز شدن برنامه تازه می‌شود

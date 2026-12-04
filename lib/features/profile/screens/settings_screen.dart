@@ -176,15 +176,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _switchRow(
                 theme,
-                tone: Tone.peach,
-                icon: Icons.local_fire_department_rounded,
-                title: context.tr('settings.notif_streak'),
-                value: settings.rawNotifStreak,
-                enabled: settings.notificationsEnabled,
-                onChanged: settings.setNotifStreak,
-              ),
-              _switchRow(
-                theme,
                 tone: Tone.lime,
                 icon: Icons.timer_rounded,
                 title: context.tr('settings.notif_timer'),

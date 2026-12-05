@@ -109,7 +109,7 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
     if (_finishing || _isSaved) return;
     _finishing = true;
     _timer?.cancel();
-    NotificationService.instance.cancel(_alertId);
+    // اعلان آلارم عمداً همین‌جا لغو نمی‌شود تا زنگ بخورد؛ بعد از پاسخ به دیالوگ بسته می‌شود
     if (!mounted) return;
     setState(() {
       _isRunning = false;
@@ -117,6 +117,7 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
       _elapsedSeconds = widget.targetSeconds;
     });
     final yes = await showHabitTimerEndDialog(context, widget.habitTitle);
+    NotificationService.instance.cancel(_alertId);
     if (!mounted) return;
     await _saveTime();
     widget.onFinished?.call(yes == true);
@@ -148,6 +149,28 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
       }
     });
     _scheduleEndAlert();
+  }
+
+  Future<void> _cancelTimer() async {
+    if (_elapsedSeconds >= 30) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(ctx.tr('ad.tmr.cancelTitle')),
+          content: Text(ctx.tr('ad.tmr.cancelBody')),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(ctx.tr('ad.tmr.cancelNo'))),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(ctx.tr('ad.tmr.cancelYes'))),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    _resetTimer();
   }
 
   void _resetTimer() {
@@ -361,10 +384,10 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
                 if (canReset) ...[
                   const SizedBox(width: 8),
                   _iconOnlyButton(
-                    icon: Icons.refresh_rounded,
+                    icon: Icons.stop_rounded,
                     bg: theme.cardColor,
                     fg: theme.textColor,
-                    onTap: _resetTimer,
+                    onTap: _cancelTimer,
                   ),
                 ],
               ],

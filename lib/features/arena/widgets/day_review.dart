@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/logging/app_logger.dart';
 import '/l10n/app_strings.dart';
 import '/providers/sync_provider.dart';
@@ -152,6 +153,30 @@ Future<bool> _reviewYesterday(BuildContext context, String userId, DateTime date
   }
   if (changed) {
     try {
+      // استریک از جدول فعالیت روزانه حساب می‌شود؛ تیک‌های دیروز باید همان‌جا ثبت شوند
+      final db = Supabase.instance.client;
+      final day = _ds(date);
+      final n = state.values.where((v) => v).length;
+      final row = await db
+          .from('user_daily_activity')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('activity_date', day)
+          .maybeSingle();
+      if (row != null) {
+        await db
+            .from('user_daily_activity')
+            .update({'is_active': n > 0, 'habits_completed': n}).eq('id', row['id']);
+      } else if (n > 0) {
+        await db.from('user_daily_activity').insert({
+          'user_id': userId,
+          'activity_date': day,
+          'habits_completed': n,
+          'tasks_completed': 0,
+          'xp_earned': 0,
+          'is_active': true,
+        });
+      }
       await svc.updateUserStreak(userId);
     } catch (e, stk) {
       Log.w('day_review', 'streak refresh failed', error: e, stack: stk);

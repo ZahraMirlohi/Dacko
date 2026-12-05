@@ -199,7 +199,7 @@ class AppStrings {
     'streak.record': 'رکورد {n}',
     'streak.days': 'روز',
 
-    'profile.title': 'نمایه',
+    'profile.title': 'من',
     'profile.stat_age': 'امتیاز XP',
     'profile.stat_level': 'سطح فعلی',
     'profile.stat_streak': 'استریک جاری',

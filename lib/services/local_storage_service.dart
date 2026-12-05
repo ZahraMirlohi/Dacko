@@ -428,7 +428,7 @@ class LocalStorageService {
         final data = _offlineBox.get(key);
         if (data != null) {
           try {
-            operations.add(OfflineOperation.fromMap(data));
+            operations.add(OfflineOperation.fromMap(Map<String, dynamic>.from(data as Map)));
           } catch (e, stk) {
             Log.e('local_storage', 'Error parsing offline operation: $e', error: e, stack: stk);
           }
@@ -483,6 +483,26 @@ class LocalStorageService {
     } catch (e) {
       print('Error removing operations by type: $e');
       rethrow;
+    }
+  }
+
+  /// ردیف‌های خراب (قابل‌خواندن نیستند) هیچ‌وقت ارسال نمی‌شوند و شمارنده را گیر می‌اندازند
+  Future<void> purgeUnreadableOperations() async {
+    try {
+      if (!_isInitialized) return;
+      final bad = <dynamic>[];
+      for (var key in _offlineBox.keys) {
+        try {
+          OfflineOperation.fromMap(Map<String, dynamic>.from(_offlineBox.get(key) as Map));
+        } catch (_) {
+          bad.add(key);
+        }
+      }
+      for (var key in bad) {
+        await _offlineBox.delete(key);
+      }
+    } catch (e, stk) {
+      Log.e('local_storage', 'purgeUnreadableOperations failed', error: e, stack: stk);
     }
   }
 

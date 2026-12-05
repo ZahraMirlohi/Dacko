@@ -420,14 +420,16 @@ extension _ProfileScreenStateAvatarSource on _ProfileScreenState {
 // ═══════════════════════════════════════════════════════════
 // ویجت اطلاعات کاربر (کشویی)
 // ═══════════════════════════════════════════════════════════
-  Widget _buildUserInfoSection() {
+  Widget _buildUserInfoSection({bool embedded = false}) {
     final calendar = Provider.of<CalendarProvider>(context, listen: false);
     return Container(
-      decoration: BoxDecoration(
-        color: _theme.cardColor,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: _theme.softShadow,
-      ),
+      decoration: embedded
+          ? null
+          : BoxDecoration(
+              color: _theme.cardColor,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: _theme.softShadow,
+            ),
       child: Column(
         children: [
           // ═══════════════════════════════════════════════════════
@@ -440,7 +442,9 @@ extension _ProfileScreenStateAvatarSource on _ProfileScreenState {
               });
             },
             child: Container(
-              padding: const EdgeInsets.all(18),
+              padding: embedded
+                  ? const EdgeInsets.symmetric(vertical: 10)
+                  : const EdgeInsets.all(18),
               child: Row(
                 children: [
                   // آیکون کاربر
@@ -463,7 +467,9 @@ extension _ProfileScreenStateAvatarSource on _ProfileScreenState {
                   // نام کاربر
                   Expanded(
                     child: Text(
-                      _profile?.name ?? context.tr('pf.k004'),
+                      embedded
+                          ? context.tr('pf.personalInfo')
+                          : (_profile?.name ?? context.tr('pf.k004')),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -497,7 +503,9 @@ extension _ProfileScreenStateAvatarSource on _ProfileScreenState {
                 : CrossFadeState.showFirst,
             firstChild: const SizedBox(width: double.infinity),
             secondChild: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+              padding: embedded
+                  ? const EdgeInsets.fromLTRB(0, 0, 0, 4)
+                  : const EdgeInsets.fromLTRB(18, 0, 18, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

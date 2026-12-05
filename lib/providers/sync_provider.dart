@@ -401,6 +401,7 @@ class SyncProvider extends ChangeNotifier {
   }
 
   Future<void> _flushOps() async {
+    await _localStorage.purgeUnreadableOperations();
     final operations = _localStorage.getOfflineOperations();
     if (operations.isEmpty) return;
 
@@ -419,12 +420,10 @@ class SyncProvider extends ChangeNotifier {
             text.contains('Failed host lookup') ||
             text.contains('TimeoutException') ||
             text.contains('Connection');
-        // خطای شبکه: بقیه را هم الان نفرست، بعداً دوباره تلاش می‌شود (بدون شمارش شکست)
-        if (isNetwork) break;
-
-        // خطای دیگر: بعد از چند بار شکست، عملیات خراب را کنار می‌گذاریم تا صف برای همیشه گیر نکند
+        // خطای شبکه: بقیه را هم الان نفرست؛ ولی اگر با وجود آنلاین بودن بارها تکرار شد، عملیات خراب است
         final fails = (_opFailures[operation.id] ?? 0) + 1;
         _opFailures[operation.id] = fails;
+        if (isNetwork && fails < _maxOpRetries * 4) break;
         if (fails >= _maxOpRetries) {
           print('Dropping operation ${operation.id} after $fails failures');
           await _localStorage.removeOfflineOperation(operation.id);

@@ -137,8 +137,6 @@ extension _ProfileScreenStateAvatarButton on _ProfileScreenState {
             weekDays: weekDays,
           ),
           const SizedBox(height: 12),
-          _buildUserInfoSection(),
-          const SizedBox(height: 12),
           _buildShortcuts(),
           const SizedBox(height: 12),
           _buildListRow(Tone.butter, Icons.description_rounded,
@@ -269,6 +267,9 @@ extension _ProfileScreenStateAvatarButton on _ProfileScreenState {
               ],
             ),
           ),
+          const SizedBox(height: 10),
+          Divider(height: 1, color: _theme.cardSecondaryColor),
+          _buildUserInfoSection(embedded: true),
         ],
       ),
     );

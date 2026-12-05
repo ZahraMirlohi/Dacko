@@ -309,29 +309,11 @@ class _TimerDialogContentState extends State<_TimerDialogContent> {
             targetSeconds:
                 _isCountdown ? _minutes * 60 + _seconds : 0,
             onFinished: widget.onFinished,
+            onStart: () => widget.onSave(_minutes, _seconds, _isCountdown),
             onTimeSaved: () {
               // فقط callback رو صدا بزن، Navigator رو خود والد مدیریت می‌کنه
               widget.onComplete();
             },
-          ),
-          const SizedBox(height: 8),
-          ElevatedButton.icon(
-            onPressed: () {
-              widget.onSave(_minutes, _seconds, _isCountdown);
-              Navigator.pop(context);
-            },
-            icon: const Icon(Icons.save, size: 18),
-            label: Text(context.tr('ah.timer.save')),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryColor,
-              foregroundColor: theme.onPrimaryColor,
-              minimumSize: const Size.fromHeight(56),
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(28),
-              ),
-            ),
           ),
         ],
       ),

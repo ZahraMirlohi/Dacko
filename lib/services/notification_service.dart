@@ -5,6 +5,7 @@
 
 import '/core/logging/app_logger.dart';
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -263,6 +264,50 @@ class NotificationService {
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime);
     } catch (err, stk) { Log.w('notification', 'scheduleOnce ignored error', error: err, stack: stk); }
+  }
+
+  /// هشدار مثل ساعت گوشی: با صفحهٔ خاموش و برنامهٔ بسته هم می‌رسد، با صدای آلارم و تکرار تا بسته شدن
+  Future<void> scheduleAlarm(int id, DateTime at, String title, String body) async {
+    if (!_supported) return;
+    await init();
+    if (!_ready) return;
+    final when = tz.TZDateTime.from(at, tz.local);
+    if (!when.isAfter(tz.TZDateTime.now(tz.local))) return;
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'timer_alarm_v1',
+        'Timer alarm',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        fullScreenIntent: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        playSound: true,
+        enableVibration: true,
+        vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400, 800]),
+        additionalFlags: Int32List.fromList([4]), // FLAG_INSISTENT: صدا تا بسته شدن تکرار شود
+        autoCancel: true,
+        visibility: NotificationVisibility.public,
+      ),
+      iOS: const DarwinNotificationDetails(
+          presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
+    );
+    Future<void> go(AndroidScheduleMode mode) => _plugin.zonedSchedule(
+          id, title, body, when, details,
+          androidScheduleMode: mode,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+    try {
+      await go(AndroidScheduleMode.exactAllowWhileIdle);
+    } catch (err, stk) {
+      Log.w('notification', 'exact alarm refused, falling back', error: err, stack: stk);
+      try {
+        await go(AndroidScheduleMode.inexactAllowWhileIdle);
+      } catch (e2, s2) {
+        Log.w('notification', 'scheduleAlarm failed', error: e2, stack: s2);
+      }
+    }
   }
 
   Future<void> cancel(int id) async {

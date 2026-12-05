@@ -347,6 +347,11 @@ extension TodayTabStateHabitTask on TodayTabState {
                     initialMinutes: habit.timerSetting?.minutes ?? 10,
                     initialSeconds: habit.timerSetting?.seconds ?? 0,
                     onSave: (minutes, seconds, isCountdown) {
+                      final cur = habit.timerSetting;
+                      if (cur != null &&
+                          cur.minutes == minutes &&
+                          cur.seconds == seconds &&
+                          cur.isCountdown == isCountdown) return;
                       _saveTimerSetting(
                           habit.id, minutes, seconds, isCountdown);
                     },
@@ -453,8 +458,6 @@ extension TodayTabStateHabitTask on TodayTabState {
           }
         });
 
-        showArenaSnack(context, context.tr('at.snack.settingsSaved'),
-            kind: ArenaSnackKind.success);
       }
     } catch (e, stk) {
       Log.e('today', '_saveTimerSetting failed', error: e, stack: stk);

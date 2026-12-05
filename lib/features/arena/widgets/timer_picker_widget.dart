@@ -132,7 +132,10 @@ class _TimerPickerWidgetState extends State<TimerPickerWidget> {
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>();
 
-    return Row(
+    // ltr: دقیقه سمت چپ، ثانیه سمت راست
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -166,6 +169,6 @@ class _TimerPickerWidgetState extends State<TimerPickerWidget> {
           onChanged: widget.onSecondsChanged,
         ),
       ],
-    );
+    ));
   }
 }

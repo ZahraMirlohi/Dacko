@@ -231,7 +231,11 @@ class _CalendarHeaderState extends State<CalendarHeader>
     return Column(
       children: [
         // هدر: دایرهٔ روز + نام روز و تاریخ + دکمهٔ باز و بسته کردن تقویم
-        Padding(
+        // لمس هر جای هدر (روز، تاریخ، دایره) کشوی تقویم را باز/بسته می‌کند
+        GestureDetector(
+         behavior: HitTestBehavior.opaque,
+         onTap: _toggleExpanded,
+         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +310,7 @@ class _CalendarHeaderState extends State<CalendarHeader>
               ),
             ],
           ),
-        ),
+        )),
 
         // تقویم باز: کارت سفید با ناوبری ماه و نوار روزها
         AnimatedSize(

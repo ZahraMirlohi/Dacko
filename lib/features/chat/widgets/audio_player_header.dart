@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '/services/audio_player_service.dart';
 import '/providers/theme_provider.dart';
+import '/core/dk.dart';
 
 class AudioPlayerHeader extends StatefulWidget {
-  const AudioPlayerHeader({super.key});
+  /// کلیک روی آیکون آهنگ: لیست آهنگ‌های چت
+  final VoidCallback? onPlaylist;
+  const AudioPlayerHeader({super.key, this.onPlaylist});
 
   @override
   State<AudioPlayerHeader> createState() => _AudioPlayerHeaderState();
@@ -87,11 +90,9 @@ class _AudioPlayerHeaderState extends State<AudioPlayerHeader> {
       return const SizedBox.shrink();
     }
 
-    final bool isActive = _isPlaying || _isLoading || _isBuffering;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      height: isActive ? 68 : 0, // از 64 به 68
+    // با مکث، نوار می‌ماند (فقط ✕ آن را می‌بندد)
+    return SizedBox(
+      height: 68,
       child: Container(
         height: 68, // از 64 به 68
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -109,8 +110,10 @@ class _AudioPlayerHeaderState extends State<AudioPlayerHeader> {
         ),
         child: Row(
           children: [
-            // آیکون
-            Container(
+            // آیکون (کلیک: لیست آهنگ‌ها)
+            GestureDetector(
+              onTap: widget.onPlaylist,
+              child: Container(
               width: 36,
               height: 36,
               decoration: BoxDecoration(
@@ -148,6 +151,7 @@ class _AudioPlayerHeaderState extends State<AudioPlayerHeader> {
                           color: primaryColor,
                           size: 18,
                         ),
+              ),
             ),
             const SizedBox(width: 10),
 
@@ -182,11 +186,11 @@ class _AudioPlayerHeaderState extends State<AudioPlayerHeader> {
                               overlayRadius: 8,
                             ),
                             activeTrackColor: _isLoading || _isBuffering
-                                ? Colors.grey.shade600
+                                ? Dk.s(Colors.grey.shade600)
                                 : primaryColor,
-                            inactiveTrackColor: Colors.grey.shade700,
+                            inactiveTrackColor: Dk.s(Colors.grey.shade700),
                             thumbColor: _isLoading || _isBuffering
-                                ? Colors.grey.shade600
+                                ? Dk.s(Colors.grey.shade600)
                                 : primaryColor,
                             overlayColor: primaryColor.withValues(alpha: 0.2),
                           ),
@@ -212,8 +216,8 @@ class _AudioPlayerHeaderState extends State<AudioPlayerHeader> {
                         style: TextStyle(
                           fontSize: 9,
                           color: _isLoading || _isBuffering
-                              ? Colors.grey.shade500
-                              : Colors.grey.shade400,
+                              ? Dk.s(Colors.grey.shade500)
+                              : Dk.s(Colors.grey.shade400),
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -238,7 +242,7 @@ class _AudioPlayerHeaderState extends State<AudioPlayerHeader> {
               height: 32,
               decoration: BoxDecoration(
                 color: (_isLoading || _isBuffering)
-                    ? Colors.grey.shade700
+                    ? Dk.s(Colors.grey.shade700)
                     : primaryColor,
                 shape: BoxShape.circle,
                 boxShadow: [

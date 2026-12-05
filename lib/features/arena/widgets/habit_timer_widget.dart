@@ -1,3 +1,4 @@
+import '/core/logging/app_logger.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,11 +7,21 @@ import '/providers/theme_provider.dart';
 import '/core/app_palette.dart';
 import '/l10n/app_strings.dart';
 import '/services/notification_service.dart';
+import '/core/dk.dart';
 
 class HabitTimerWidget extends StatefulWidget {
   final String habitId;
   final String habitTitle;
   final VoidCallback onTimeSaved;
+
+  /// با شروع تایمر صدا زده می‌شود (ذخیرهٔ بی‌صدای تنظیم زمان)
+  final VoidCallback? onStart;
+
+  /// حالت تایمر (شمارش معکوس از targetSeconds)؛ false یعنی کرنومتر
+  final bool countdown;
+
+  /// وقتی تایمر شروع/تمام می‌شود (برای پنهان کردن انتخابگر زمان)
+  final ValueChanged<bool>? onActiveChanged;
 
   /// اگر > 0 باشد، با رسیدن به این مدت تایمر خودکار تمام و ثبت می‌شود
   final int targetSeconds;
@@ -23,6 +34,9 @@ class HabitTimerWidget extends StatefulWidget {
     required this.habitId,
     required this.habitTitle,
     required this.onTimeSaved,
+    this.onStart,
+    this.countdown = false,
+    this.onActiveChanged,
     this.targetSeconds = 0,
     this.onFinished,
   });
@@ -37,6 +51,9 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
   bool _isRunning = false;
   bool _isPaused = false;
   bool _isSaved = false;
+  bool _lastActive = false;
+  DateTime? _tickStart; // شمارش بر پایهٔ ساعت، تا در پس‌زمینه عقب نماند
+  int _baseSeconds = 0;
   final SupabaseService _supabase = SupabaseService();
   static const Color _ink = Color(0xFF090909);
 
@@ -49,13 +66,21 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
 
   void _startTimer() {
     if (_timer != null && _timer!.isActive) return;
+    if (widget.countdown && widget.targetSeconds <= 0) {
+      _showSnack(context.tr('ad.tmr.setTime'), const Color(0xFFFFA500));
+      return;
+    }
+    widget.onStart?.call();
     setState(() {
       _isRunning = true;
       _isPaused = false;
     });
+    _tickStart = DateTime.now();
+    _baseSeconds = _elapsedSeconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
-      setState(() => _elapsedSeconds++);
+      setState(() => _elapsedSeconds =
+          _baseSeconds + DateTime.now().difference(_tickStart!).inSeconds);
       if (widget.targetSeconds > 0 && _elapsedSeconds >= widget.targetSeconds) {
         _finishByTarget();
       }
@@ -70,13 +95,11 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
     if (widget.targetSeconds <= 0) return;
     final left = widget.targetSeconds - _elapsedSeconds;
     if (left <= 0) return;
-    NotificationService.instance.scheduleOnce(
+    NotificationService.instance.scheduleAlarm(
       _alertId,
       DateTime.now().add(Duration(seconds: left)),
       context.tr('ad.tmr.endTitle'),
       widget.habitTitle,
-      channel: 'habit_timer',
-      channelName: 'Timer',
     );
   }
 
@@ -86,7 +109,7 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
     if (_finishing || _isSaved) return;
     _finishing = true;
     _timer?.cancel();
-    NotificationService.instance.cancel(_alertId);
+    // اعلان آلارم عمداً همین‌جا لغو نمی‌شود تا زنگ بخورد؛ بعد از پاسخ به دیالوگ بسته می‌شود
     if (!mounted) return;
     setState(() {
       _isRunning = false;
@@ -94,6 +117,7 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
       _elapsedSeconds = widget.targetSeconds;
     });
     final yes = await showHabitTimerEndDialog(context, widget.habitTitle);
+    NotificationService.instance.cancel(_alertId);
     if (!mounted) return;
     await _saveTime();
     widget.onFinished?.call(yes == true);
@@ -114,14 +138,39 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
       _isRunning = true;
       _isPaused = false;
     });
+    _tickStart = DateTime.now();
+    _baseSeconds = _elapsedSeconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
-      setState(() => _elapsedSeconds++);
+      setState(() => _elapsedSeconds =
+          _baseSeconds + DateTime.now().difference(_tickStart!).inSeconds);
       if (widget.targetSeconds > 0 && _elapsedSeconds >= widget.targetSeconds) {
         _finishByTarget();
       }
     });
     _scheduleEndAlert();
+  }
+
+  Future<void> _cancelTimer() async {
+    if (_elapsedSeconds >= 30) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(ctx.tr('ad.tmr.cancelTitle')),
+          content: Text(ctx.tr('ad.tmr.cancelBody')),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(ctx.tr('ad.tmr.cancelNo'))),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(ctx.tr('ad.tmr.cancelYes'))),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    _resetTimer();
   }
 
   void _resetTimer() {
@@ -131,6 +180,7 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
       _isRunning = false;
       _isPaused = false;
       _elapsedSeconds = 0;
+      _baseSeconds = 0;
       _isSaved = false;
     });
   }
@@ -148,7 +198,7 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         content: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: Color(0xFF090909),
@@ -202,7 +252,8 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
           }
         });
       }
-    } catch (e) {
+    } catch (e, stk) {
+      Log.e('habit_timer', '_saveTime failed', error: e, stack: stk);
       if (mounted) {
         setState(() {
           _isSaved = false;
@@ -216,9 +267,11 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
   }
 
   String _formatTime(int seconds) {
-    final minutes = seconds ~/ 60;
+    final h = seconds ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
     final remainingSeconds = seconds % 60;
-    return '${minutes.toString().padLeft(2, '0')}:${remainingSeconds.toString().padLeft(2, '0')}';
+    final mm = '${minutes.toString().padLeft(2, '0')}:${remainingSeconds.toString().padLeft(2, '0')}';
+    return h > 0 ? '${h.toString().padLeft(2, '0')}:$mm' : mm;
   }
 
   @override
@@ -232,6 +285,13 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
     final mint = theme.tone(Tone.mint);
 
     final bool canSave = !_isSaved && _elapsedSeconds > 0;
+    final bool active = !_isSaved && (_isRunning || _isPaused || _elapsedSeconds > 0);
+    if (active != _lastActive) {
+      _lastActive = active;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onActiveChanged?.call(active);
+      });
+    }
     final bool canReset = !_isSaved && (_isRunning || _isPaused || _elapsedSeconds > 0);
 
     Widget? status;
@@ -268,7 +328,9 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
           ),
           const SizedBox(height: 10),
           Text(
-            _formatTime(_elapsedSeconds),
+            _formatTime(widget.countdown && widget.targetSeconds > 0
+                ? (widget.targetSeconds - _elapsedSeconds).clamp(0, widget.targetSeconds)
+                : _elapsedSeconds),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 48,
@@ -301,12 +363,12 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
                   ),
                 if (_isRunning)
                   Expanded(
-                    child: _actionButton(
+                    child: _iconOnlyButton(
                       icon: Icons.pause_rounded,
-                      label: context.tr('ad.tmr.pause'),
                       bg: apricot.bg,
                       fg: onTone,
                       onTap: _pauseTimer,
+                      wide: true,
                     ),
                   ),
                 if (_isPaused)
@@ -321,26 +383,11 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
                   ),
                 if (canReset) ...[
                   const SizedBox(width: 8),
-                  Expanded(
-                    child: _actionButton(
-                      icon: Icons.refresh_rounded,
-                      label: context.tr('ad.tmr.reset'),
-                      bg: theme.cardColor,
-                      fg: theme.textColor,
-                      onTap: _resetTimer,
-                    ),
-                  ),
-                ],
-                if (canSave) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _actionButton(
-                      icon: Icons.save_rounded,
-                      label: context.tr('ad.tmr.save'),
-                      bg: dark ? accent : _ink,
-                      fg: dark ? theme.onPrimaryColor : Colors.white,
-                      onTap: _saveTime,
-                    ),
+                  _iconOnlyButton(
+                    icon: Icons.stop_rounded,
+                    bg: theme.cardColor,
+                    fg: theme.textColor,
+                    onTap: _cancelTimer,
                   ),
                 ],
               ],
@@ -351,6 +398,36 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: theme.textSecondaryColor),
           ),
+          if (canSave) ...[
+            const SizedBox(height: 14),
+            GestureDetector(
+              onTap: _saveTime,
+              child: Container(
+                height: 60,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: dark ? accent : _ink,
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.save_rounded,
+                        size: 22, color: dark ? theme.onPrimaryColor : Colors.white),
+                    const SizedBox(width: 8),
+                    Text(
+                      context.tr('ad.tmr.save'),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: dark ? theme.onPrimaryColor : Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -378,6 +455,27 @@ class _HabitTimerWidgetState extends State<HabitTimerWidget> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _iconOnlyButton({
+    required IconData icon,
+    required Color bg,
+    required Color fg,
+    required VoidCallback onTap,
+    bool wide = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 48,
+        width: wide ? null : 48,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Icon(icon, size: 22, color: fg),
       ),
     );
   }

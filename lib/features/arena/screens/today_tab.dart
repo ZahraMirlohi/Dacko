@@ -241,6 +241,7 @@ class _TimerDialogContentState extends State<_TimerDialogContent> {
   late int _minutes;
   late int _seconds;
   late bool _isCountdown;
+  bool _active = false;
 
   @override
   void initState() {
@@ -271,41 +272,65 @@ class _TimerDialogContentState extends State<_TimerDialogContent> {
             style: TextStyle(fontSize: 14, color: theme.textSecondaryColor),
           ),
           const SizedBox(height: 16),
-          TimerPickerWidget(
-            initialMinutes: _minutes,
-            initialSeconds: _seconds,
-            onMinutesChanged: (value) {
-              setState(() {
-                _minutes = value;
-              });
-            },
-            onSecondsChanged: (value) {
-              setState(() {
-                _seconds = value;
-              });
-            },
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: theme.primarySoft,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Text(
-              '${_minutes.toString().padLeft(2, '0')}:${_seconds.toString().padLeft(2, '0')}',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: theme.textColor,
-                fontFamily: 'monospace',
+          // کرنومتر یا تایمر؛ مثل ساعت گوشی
+          IgnorePointer(
+            ignoring: _active,
+            child: Opacity(
+              opacity: _active ? 0.5 : 1,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: theme.cardSecondaryColor,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Row(
+                  children: [
+                    for (final isTimer in [false, true])
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _isCountdown = isTimer),
+                          child: Container(
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _isCountdown == isTimer
+                                  ? primaryColor
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Text(
+                              context.tr(isTimer ? 'ad.tmr.modeTimer' : 'ad.tmr.modeStopwatch'),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: _isCountdown == isTimer
+                                    ? theme.onPrimaryColor
+                                    : theme.textColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
           const SizedBox(height: 16),
+          if (_isCountdown && !_active) ...[
+            TimerPickerWidget(
+              initialMinutes: _minutes,
+              initialSeconds: _seconds,
+              onMinutesChanged: (value) => setState(() => _minutes = value),
+              onSecondsChanged: (value) => setState(() => _seconds = value),
+            ),
+            const SizedBox(height: 16),
+          ],
           HabitTimerWidget(
             habitId: widget.habit.id,
             habitTitle: widget.habit.title,
+            countdown: _isCountdown,
+            onActiveChanged: (v) => setState(() => _active = v),
             targetSeconds:
                 _isCountdown ? _minutes * 60 + _seconds : 0,
             onFinished: widget.onFinished,

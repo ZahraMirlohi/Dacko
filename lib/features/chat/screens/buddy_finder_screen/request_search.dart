@@ -158,11 +158,28 @@ extension _BuddyFinderScreenStateRequestSearch on _BuddyFinderScreenState {
       Log.e('buddy_finder', 'Error loading my username: $e', error: e, stack: stk);
     }
 
+    // جستجوی هم‌مسیر فقط هم‌جنس‌ها را نشان می‌دهد؛ درخواست با آی‌دی به هر جنسیتی آزاد است
+    try {
+      final me = await _supabaseClient
+          .from('user_personalities')
+          .select('gender')
+          .eq('user_id', user.id)
+          .maybeSingle();
+      final g = me?['gender']?.toString().split('.').last;
+      _filterGender = g == 'male'
+          ? Gender.male
+          : g == 'female'
+              ? Gender.female
+              : null;
+    } catch (e, stk) {
+      Log.e('buddy_finder', 'Error loading my gender: $e', error: e, stack: stk);
+    }
+
     try {
       final matches = await _matcherService.findMatchingBuddies(
         user.id,
         minMatchScore: 0,
-        filterGender: null,
+        filterGender: _filterGender,
       );
 
       if (!mounted) return; // بعد از await دوباره چک کن

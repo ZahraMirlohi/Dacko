@@ -273,19 +273,22 @@ class NotificationService {
     if (!_ready) return;
     final when = tz.TZDateTime.from(at, tz.local);
     if (!when.isAfter(tz.TZDateTime.now(tz.local))) return;
+    final st = SettingsProvider.current;
+    if (st != null && !st.notifTimer) return; // کاربر هشدار پایان تایمر را خاموش کرده
+    final sound = st?.timerSound ?? true;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
-        'timer_alarm_v1',
-        'Timer alarm',
+        sound ? 'timer_alarm_v1' : 'timer_alarm_silent_v1', // کانال بعد از ساخته شدن قابل تغییر نیست
+        sound ? 'Timer alarm' : 'Timer alarm (silent)',
         importance: Importance.max,
         priority: Priority.max,
         category: AndroidNotificationCategory.alarm,
         fullScreenIntent: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
-        playSound: true,
+        playSound: sound,
         enableVibration: true,
         vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400, 800]),
-        additionalFlags: Int32List.fromList([4]), // FLAG_INSISTENT: صدا تا بسته شدن تکرار شود
+        additionalFlags: sound ? Int32List.fromList([4]) : null, // FLAG_INSISTENT: صدا تا بسته شدن تکرار شود
         autoCancel: true,
         visibility: NotificationVisibility.public,
       ),

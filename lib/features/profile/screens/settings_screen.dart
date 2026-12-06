@@ -185,6 +185,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _switchRow(
                 theme,
+                tone: Tone.lime,
+                icon: Icons.volume_up_rounded,
+                title: context.tr('settings.timer_sound'),
+                value: settings.timerSound,
+                enabled: settings.notificationsEnabled && settings.rawNotifTimer,
+                onChanged: settings.setTimerSound,
+              ),
+              _switchRow(
+                theme,
                 tone: Tone.rose,
                 icon: Icons.card_giftcard_rounded,
                 title: context.tr('settings.notif_xp'),

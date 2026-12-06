@@ -26,6 +26,7 @@ class SettingsProvider extends ChangeNotifier {
   static const _kVibration = 'settings_vibration';
   static const _kNotif = 'settings_notifications';
   static const _kNotifHabits = 'settings_notif_habits';
+  static const _kTimerSound = 'settings_timer_sound';
   static const _kNotifChat = 'settings_notif_chat';
   static const _kNotifChallenges = 'settings_notif_challenges';
   static const _kNotifXp = 'settings_notif_xp';
@@ -39,6 +40,7 @@ class SettingsProvider extends ChangeNotifier {
   bool _vibration = true;
   bool _notifications = true;
   bool _notifHabits = true;
+  bool _timerSound = true;
   bool _notifChat = true;
   bool _notifChallenges = true;
   bool _notifXp = true;
@@ -63,6 +65,7 @@ class SettingsProvider extends ChangeNotifier {
     _vibration = p.getBool(_kVibration) ?? true;
     _notifications = p.getBool(_kNotif) ?? true;
     _notifHabits = p.getBool(_kNotifHabits) ?? true;
+    _timerSound = p.getBool(_kTimerSound) ?? true;
     _notifChat = p.getBool(_kNotifChat) ?? true;
     _notifChallenges = p.getBool(_kNotifChallenges) ?? true;
     _notifXp = p.getBool(_kNotifXp) ?? true;
@@ -90,6 +93,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get rawNotifStreak => _notifStreak;
   bool get rawNotifTimer => _notifTimer;
   bool get rawNotifHabits => _notifHabits;
+  bool get timerSound => _timerSound;
   bool get rawNotifChat => _notifChat;
   bool get rawNotifChallenges => _notifChallenges;
   bool get rawNotifXp => _notifXp;
@@ -112,6 +116,7 @@ class SettingsProvider extends ChangeNotifier {
     if (v) await NotificationService.instance.requestPermission();
     await NotificationService.instance.reschedule();
   }
+  Future<void> setTimerSound(bool v) => _set(_kTimerSound, v, () => _timerSound = v);
   Future<void> setNotifChat(bool v) =>
       _set(_kNotifChat, v, () => _notifChat = v);
   Future<void> setNotifChallenges(bool v) =>

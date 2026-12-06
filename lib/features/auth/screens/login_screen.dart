@@ -21,7 +21,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _password = TextEditingController();
 
   bool _loading = false;
@@ -30,7 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _email.dispose();
+    _phone.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -45,7 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final auth = context.read<AuthProvider>();
     try {
-      await auth.signInWithEmail(_email.text, _password.text);
+      await auth.signInWithPhone(_phone.text, _password.text);
       // صفحهٔ اصلی خودکار باز می‌شود (HeroApp به وضعیت ورود گوش می‌دهد)
     } catch (e, stk) {
       Log.e('login', '_login failed', error: e, stack: stk);
@@ -86,13 +86,13 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             children: [
               AuthField(
-                controller: _email,
-                label: context.tr('auth.email'),
-                icon: Icons.mail_rounded,
-                keyboardType: TextInputType.emailAddress,
+                controller: _phone,
+                label: context.tr('auth.phone'),
+                icon: Icons.phone_android_rounded,
+                keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                validator: (v) => AuthValidators.email(context, v),
+                autofillHints: const [AutofillHints.telephoneNumber],
+                validator: (v) => AuthValidators.phone(context, v),
               ),
               const SizedBox(height: 14),
               AuthField(
@@ -117,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
               context,
               MaterialPageRoute(
                 builder: (_) =>
-                    ForgotPasswordScreen(initialEmail: _email.text.trim()),
+                    ForgotPasswordScreen(initialPhone: _phone.text.trim()),
               ),
             ),
             child: Text(context.tr('auth.forgot')),

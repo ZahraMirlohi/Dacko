@@ -1,7 +1,6 @@
 // lib/features/auth/screens/forgot_password_screen.dart
 //
-// بازیابی رمز با لینک ایمیل: ایمیل را می‌گیرد و لینک می‌فرستد.
-// با باز شدن لینک، برنامه خودش صفحهٔ «رمز جدید» (ResetPasswordScreen) را نشان می‌دهد.
+// بازیابی رمز با پیامک: شماره را می‌گیرد، کد می‌فرستد و صفحهٔ کد/رمز جدید باز می‌شود.
 
 import '/core/logging/app_logger.dart';
 import 'package:flutter/material.dart';
@@ -10,10 +9,11 @@ import 'package:provider/provider.dart';
 import '/l10n/app_strings.dart';
 import '/providers/auth_provider.dart';
 import '../widgets/auth_widgets.dart';
+import 'phone_code_screen.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
-  final String initialEmail;
-  const ForgotPasswordScreen({super.key, this.initialEmail = ''});
+  final String initialPhone;
+  const ForgotPasswordScreen({super.key, this.initialPhone = ''});
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -21,15 +21,14 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailKey = GlobalKey<FormState>();
-  late final TextEditingController _email =
-      TextEditingController(text: widget.initialEmail);
-  bool _sent = false;
+  late final TextEditingController _phone =
+      TextEditingController(text: widget.initialPhone);
   bool _loading = false;
   String? _error;
 
   @override
   void dispose() {
-    _email.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -41,22 +40,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _error = null;
     });
     try {
-      await context.read<AuthProvider>().sendPasswordReset(_email.text);
-      if (mounted) setState(() => _sent = true);
+      await context
+          .read<AuthProvider>()
+          .sendPhoneCode(_phone.text, createUser: false);
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PhoneCodeScreen(phone: _phone.text.trim(), signup: false),
+        ),
+      );
     } catch (e, stk) {
       Log.e('forgot_password', '_send failed', error: e, stack: stk);
       if (mounted) setState(() => _error = authErrorText(context, e));
     } finally {
       if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _resend() async {
-    try {
-      await context.read<AuthProvider>().sendPasswordReset(_email.text);
-    } catch (e, stk) {
-      Log.e('forgot_password', '_resend failed', error: e, stack: stk);
-      if (mounted) setState(() => _error = authErrorText(context, e));
     }
   }
 
@@ -75,36 +73,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       showBack: true,
       children: [
         if (_error != null) AuthMessage(text: _error!),
-        if (_sent)
-          AuthMessage(text: context.tr('auth.forgot_sent'), isError: false),
         Form(
           key: _emailKey,
           child: AuthField(
-            controller: _email,
-            label: context.tr('auth.email'),
-            icon: Icons.mail_rounded,
-            keyboardType: TextInputType.emailAddress,
+            controller: _phone,
+            label: context.tr('auth.phone'),
+            icon: Icons.phone_android_rounded,
+            keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _send(),
-            validator: (v) => AuthValidators.email(context, v),
+            validator: (v) => AuthValidators.phone(context, v),
           ),
         ),
         const SizedBox(height: 20),
-        if (!_sent)
-          AuthButton(
-            label: context.tr('auth.forgot_send'),
-            onPressed: _send,
-            isLoading: _loading,
-          )
-        else ...[
-          ResendButton(onResend: _resend),
-          const SizedBox(height: 12),
-          AuthButton(
-            label: context.tr('auth.verify_back'),
-            filled: false,
-            onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
-          ),
-        ],
+        AuthButton(
+          label: context.tr('auth.forgot_send'),
+          onPressed: _send,
+          isLoading: _loading,
+        ),
       ],
     );
   }

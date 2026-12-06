@@ -274,15 +274,83 @@ class AuthProvider extends ChangeNotifier {
 
   // ───────────────────────── ورود و ثبت‌نام ─────────────────────────
 
-  Future<void> signInWithEmail(String email, String password) async {
+  /// شمارهٔ ایران را به قالب +98912... درمی‌آورد؛ نامعتبر = null
+  static String? normalizePhone(String raw) {
+    const fa = '۰۱۲۳۴۵۶۷۸۹';
+    const ar = '٠١٢٣٤٥٦٧٨٩';
+    final b = StringBuffer();
+    for (final ch in raw.runes.map(String.fromCharCode)) {
+      final i = fa.contains(ch) ? fa.indexOf(ch) : ar.indexOf(ch);
+      b.write(i >= 0 ? '$i' : ch);
+    }
+    var d = b.toString().replaceAll(RegExp(r'\D'), '');
+    if (d.startsWith('0098')) d = d.substring(2);
+    if (d.startsWith('0')) d = '98${d.substring(1)}';
+    if (d.length == 10 && d.startsWith('9')) d = '98$d';
+    return RegExp(r'^989\d{9}$').hasMatch(d) ? '+$d' : null;
+  }
+
+  Future<void> signInWithPhone(String phone, String password) {
+    final p = normalizePhone(phone);
+    if (p == null) throw AuthException('invalid phone');
+    return _guardedSignIn(
+        () => _client.auth.signInWithPassword(phone: p, password: password));
+  }
+
+  /// ارسال کد پیامکی (ثبت‌نام: createUser=true، بازیابی رمز: false)
+  Future<void> sendPhoneCode(String phone, {required bool createUser}) async {
+    final p = normalizePhone(phone);
+    if (p == null) throw AuthException('invalid phone');
+    await _client.auth.signInWithOtp(phone: p, shouldCreateUser: createUser);
+  }
+
+  /// تأیید کد پیامکی. نشست ساخته می‌شود ولی تا انتخاب رمز وارد برنامه نمی‌شویم.
+  Future<void> verifyPhoneCode(String phone, String code, {required bool signup}) async {
+    final p = normalizePhone(phone);
+    if (p == null) throw AuthException('invalid phone');
+    _holdSignIn = true;
+    _justSignedUp = signup; // بعد از ثبت‌نام، معرفی نشان داده شود
+    try {
+      await _client.auth.verifyOTP(type: OtpType.sms, phone: p, token: code.trim());
+    } catch (_) {
+      _holdSignIn = false;
+      _justSignedUp = false;
+      rethrow;
+    }
+  }
+
+  /// آخرین مرحله (ثبت‌نام و بازیابی): رمز (و نام) را می‌گذارد و کاربر وارد می‌شود
+  Future<void> completePhoneSetup(String password, {String? name}) async {
+    final n = name?.trim();
+    await _client.auth.updateUser(UserAttributes(
+        password: password, data: (n == null || n.isEmpty) ? null : {'name': n}));
+    final uid = _client.auth.currentUser?.id;
+    if (uid != null && n != null && n.isNotEmpty) {
+      _userName = n;
+      await _ensureProfile(uid, '', n);
+      try {
+        await _client.from('profiles').update({'name': n}).eq('user_id', uid);
+      } catch (err, stk) {
+        Log.w('auth', 'profile name update ignored', error: err, stack: stk);
+      }
+    }
+    _holdSignIn = false;
+    await checkLoginStatus();
+  }
+
+  Future<void> signInWithEmail(String email, String password) {
+    return _guardedSignIn(() =>
+        _client.auth.signInWithPassword(email: email.trim(), password: password));
+  }
+
+  Future<void> _guardedSignIn(Future<void> Function() call) async {
     // قفل کوتاه سمت برنامه (علاوه بر محدودیت سرور) برای حدس‌زدن رمز
     final lock = _lockUntil;
     if (lock != null && DateTime.now().isBefore(lock)) {
       throw AuthException('too many attempts');
     }
     try {
-      await _client.auth
-          .signInWithPassword(email: email.trim(), password: password);
+      await call();
       _failedLogins = 0;
       _lockUntil = null;
       _clearRecoveryMark();

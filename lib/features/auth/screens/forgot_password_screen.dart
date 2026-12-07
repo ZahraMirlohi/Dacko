@@ -5,6 +5,7 @@
 import '/core/logging/app_logger.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '/l10n/app_strings.dart';
 import '/providers/auth_provider.dart';
@@ -52,7 +53,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       );
     } catch (e, stk) {
       Log.e('forgot_password', '_send failed', error: e, stack: stk);
-      if (mounted) setState(() => _error = authErrorText(context, e));
+      if (mounted) {
+        final notFound = e is AuthException &&
+            e.message.toLowerCase().contains('signups not allowed');
+        setState(() => _error = notFound
+            ? context.tr('auth.err_phone_not_found')
+            : authErrorText(context, e));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

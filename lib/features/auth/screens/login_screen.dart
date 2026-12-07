@@ -26,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _loading = false;
   bool _googleLoading = false;
+  bool _emailMode = false; // حساب‌های قدیمیِ با ایمیل
   String? _error;
 
   @override
@@ -45,7 +46,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final auth = context.read<AuthProvider>();
     try {
-      await auth.signInWithPhone(_phone.text, _password.text);
+      if (_emailMode) {
+        await auth.signInWithEmail(_phone.text, _password.text);
+      } else {
+        await auth.signInWithPhone(_phone.text, _password.text);
+      }
       // صفحهٔ اصلی خودکار باز می‌شود (HeroApp به وضعیت ورود گوش می‌دهد)
     } catch (e, stk) {
       Log.e('login', '_login failed', error: e, stack: stk);
@@ -87,12 +92,20 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               AuthField(
                 controller: _phone,
-                label: context.tr('auth.phone'),
-                icon: Icons.phone_android_rounded,
-                keyboardType: TextInputType.phone,
+                label: context.tr(_emailMode ? 'auth.email' : 'auth.phone'),
+                icon: _emailMode
+                    ? Icons.email_rounded
+                    : Icons.phone_android_rounded,
+                keyboardType: _emailMode
+                    ? TextInputType.emailAddress
+                    : TextInputType.phone,
                 textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.telephoneNumber],
-                validator: (v) => AuthValidators.phone(context, v),
+                autofillHints: [
+                  _emailMode ? AutofillHints.email : AutofillHints.telephoneNumber
+                ],
+                validator: (v) => _emailMode
+                    ? AuthValidators.email(context, v)
+                    : AuthValidators.phone(context, v),
               ),
               const SizedBox(height: 14),
               AuthField(
@@ -153,7 +166,15 @@ class _LoginScreenState extends State<LoginScreen> {
           isLoading: _googleLoading,
         ),
         ],
-        const SizedBox(height: 22),
+        TextButton(
+          onPressed: () => setState(() {
+            _emailMode = !_emailMode;
+            _phone.clear();
+            _error = null;
+          }),
+          child: Text(context.tr(_emailMode ? 'auth.use_phone' : 'auth.use_email')),
+        ),
+        const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

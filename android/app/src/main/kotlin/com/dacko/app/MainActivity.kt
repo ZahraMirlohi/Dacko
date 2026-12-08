@@ -1,4 +1,4 @@
-package com.example.inner_hero_app
+package com.dacko.app
 
 import io.flutter.embedding.android.FlutterActivity
 

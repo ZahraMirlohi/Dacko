@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.inner_hero_app"
+    namespace = "com.dacko.app"
     compileSdk = 36
     ndkVersion = "27.0.12077973"
 
@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.inner_hero_app"
+        applicationId = "com.dacko.app"
         minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode

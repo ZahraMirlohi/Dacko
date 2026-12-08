@@ -25,13 +25,14 @@ android {
 
     // امضای ثابت: بدون آن هر بیلد کلید تازه می‌گیرد و اندروید نصبِ روی نسخه‌ی قبلی را رد می‌کند
     val ksPath = System.getenv("KEYSTORE_PATH")
+    val ksPass = System.getenv("KEYSTORE_PASSWORD")
     signingConfigs {
-        if (ksPath != null && File(ksPath).exists()) {
+        if (ksPath != null && ksPass != null && File(ksPath).exists()) {
             create("dacko") {
                 storeFile = File(ksPath)
-                storePassword = "dackoKeys2026"
-                keyAlias = "dacko"
-                keyPassword = "dackoKeys2026"
+                storePassword = ksPass
+                keyAlias = System.getenv("KEY_ALIAS") ?: "dacko"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: ksPass
             }
         }
     }

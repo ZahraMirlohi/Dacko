@@ -1,5 +1,6 @@
 // lib/features/auth/screens/login_screen.dart
 
+import '/core/logging/app_logger.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -20,16 +21,17 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _password = TextEditingController();
 
   bool _loading = false;
   bool _googleLoading = false;
+  bool _emailMode = false; // حساب‌های قدیمیِ با ایمیل
   String? _error;
 
   @override
   void dispose() {
-    _email.dispose();
+    _phone.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -44,9 +46,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final auth = context.read<AuthProvider>();
     try {
-      await auth.signInWithEmail(_email.text, _password.text);
+      if (_emailMode) {
+        await auth.signInWithEmail(_phone.text, _password.text);
+      } else {
+        await auth.signInWithPhone(_phone.text, _password.text);
+      }
       // صفحهٔ اصلی خودکار باز می‌شود (HeroApp به وضعیت ورود گوش می‌دهد)
-    } catch (e) {
+    } catch (e, stk) {
+      Log.e('login', '_login failed', error: e, stack: stk);
       SoundService.instance.play(Sfx.error);
       if (mounted) setState(() => _error = authErrorText(context, e));
     } finally {
@@ -62,7 +69,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = context.read<AuthProvider>();
     try {
       await auth.signInWithGoogle();
-    } catch (e) {
+    } catch (e, stk) {
+      Log.e('login', '_google failed', error: e, stack: stk);
       if (mounted) setState(() => _error = context.tr('auth.err_google'));
     } finally {
       if (mounted) setState(() => _googleLoading = false);
@@ -83,13 +91,21 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             children: [
               AuthField(
-                controller: _email,
-                label: context.tr('auth.email'),
-                icon: Icons.mail_rounded,
-                keyboardType: TextInputType.emailAddress,
+                controller: _phone,
+                label: context.tr(_emailMode ? 'auth.email' : 'auth.phone'),
+                icon: _emailMode
+                    ? Icons.email_rounded
+                    : Icons.phone_android_rounded,
+                keyboardType: _emailMode
+                    ? TextInputType.emailAddress
+                    : TextInputType.phone,
                 textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                validator: (v) => AuthValidators.email(context, v),
+                autofillHints: [
+                  _emailMode ? AutofillHints.email : AutofillHints.telephoneNumber
+                ],
+                validator: (v) => _emailMode
+                    ? AuthValidators.email(context, v)
+                    : AuthValidators.phone(context, v),
               ),
               const SizedBox(height: 14),
               AuthField(
@@ -114,7 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
               context,
               MaterialPageRoute(
                 builder: (_) =>
-                    ForgotPasswordScreen(initialEmail: _email.text.trim()),
+                    ForgotPasswordScreen(initialPhone: _phone.text.trim()),
               ),
             ),
             child: Text(context.tr('auth.forgot')),
@@ -150,7 +166,15 @@ class _LoginScreenState extends State<LoginScreen> {
           isLoading: _googleLoading,
         ),
         ],
-        const SizedBox(height: 22),
+        TextButton(
+          onPressed: () => setState(() {
+            _emailMode = !_emailMode;
+            _phone.clear();
+            _error = null;
+          }),
+          child: Text(context.tr(_emailMode ? 'auth.use_phone' : 'auth.use_email')),
+        ),
+        const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

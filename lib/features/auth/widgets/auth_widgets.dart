@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '/l10n/app_strings.dart';
+import '/providers/auth_provider.dart';
 import '/providers/theme_provider.dart';
 
 /// قالب کلی صفحه‌های احراز هویت
@@ -338,6 +339,12 @@ class AuthValidators {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return c.tr('auth.err_email_required');
     if (!_email.hasMatch(t)) return c.tr('auth.err_email_invalid');
+    return null;
+  }
+
+  static String? phone(BuildContext c, String? v) {
+    if ((v ?? '').trim().isEmpty) return c.tr('auth.err_phone_required');
+    if (AuthProvider.normalizePhone(v!) == null) return c.tr('auth.err_phone_invalid');
     return null;
   }
 

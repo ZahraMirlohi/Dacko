@@ -1,5 +1,6 @@
 // lib/features/auth/screens/signup_screen.dart
 
+import '/core/logging/app_logger.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,7 +10,7 @@ import '/providers/auth_provider.dart';
 import '/providers/theme_provider.dart';
 import '/services/sound_service.dart';
 import '../widgets/auth_widgets.dart';
-import 'verify_email_screen.dart';
+import 'phone_code_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -21,9 +22,7 @@ class SignupScreen extends StatefulWidget {
 class _SignupScreenState extends State<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  final _confirm = TextEditingController();
+  final _phone = TextEditingController();
 
   bool _agree = false;
   bool _loading = false;
@@ -33,9 +32,7 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _email.dispose();
-    _password.dispose();
-    _confirm.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -54,23 +51,19 @@ class _SignupScreenState extends State<SignupScreen> {
     final auth = context.read<AuthProvider>();
     final navigator = Navigator.of(context);
     try {
-      final result = await auth.signUpWithEmail(
-        email: _email.text,
-        password: _password.text,
-        name: _name.text,
-      );
+      await auth.sendPhoneCode(_phone.text, createUser: true);
       if (!mounted) return;
-      if (result == SignUpResult.needsEmailConfirmation) {
-        navigator.pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => VerifyEmailScreen(email: _email.text.trim()),
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => PhoneCodeScreen(
+            phone: _phone.text.trim(),
+            signup: true,
+            name: _name.text.trim(),
           ),
-        );
-      } else {
-        // وارد شد؛ HeroApp خودش معرفی را نشان می‌دهد. این صفحه باید بسته شود.
-        navigator.popUntil((r) => r.isFirst);
-      }
-    } catch (e) {
+        ),
+      );
+    } catch (e, stk) {
+      Log.e('signup', '_signup failed', error: e, stack: stk);
       SoundService.instance.play(Sfx.error);
       if (mounted) setState(() => _error = authErrorText(context, e));
     } finally {
@@ -86,7 +79,8 @@ class _SignupScreenState extends State<SignupScreen> {
     final auth = context.read<AuthProvider>();
     try {
       await auth.signInWithGoogle();
-    } catch (e) {
+    } catch (e, stk) {
+      Log.e('signup', '_google failed', error: e, stack: stk);
       if (mounted) setState(() => _error = context.tr('auth.err_google'));
     } finally {
       if (mounted) setState(() => _googleLoading = false);
@@ -119,35 +113,14 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
               const SizedBox(height: 14),
               AuthField(
-                controller: _email,
-                label: context.tr('auth.email'),
-                icon: Icons.mail_rounded,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                validator: (v) => AuthValidators.email(context, v),
-              ),
-              const SizedBox(height: 14),
-              AuthField(
-                controller: _password,
-                label: context.tr('auth.password'),
-                icon: Icons.lock_rounded,
-                isPassword: true,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.newPassword],
-                validator: (v) => AuthValidators.password(context, v),
-              ),
-              const SizedBox(height: 14),
-              AuthField(
-                controller: _confirm,
-                label: context.tr('auth.confirm_password'),
-                icon: Icons.lock_outline_rounded,
-                isPassword: true,
+                controller: _phone,
+                label: context.tr('auth.phone'),
+                icon: Icons.phone_android_rounded,
+                keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.telephoneNumber],
                 onSubmitted: (_) => _signup(),
-                validator: (v) => v != _password.text
-                    ? context.tr('auth.err_password_mismatch')
-                    : null,
+                validator: (v) => AuthValidators.phone(context, v),
               ),
             ],
           ),

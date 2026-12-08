@@ -7,7 +7,7 @@ class NavItems {
   static const List<BottomNavItem> items = [
     BottomNavItem(
       icon: Icons.emoji_events_outlined,
-      label: 'میدان',
+      label: 'خانه',
     ),
     BottomNavItem(
       icon: Icons.chat_outlined,
@@ -15,11 +15,11 @@ class NavItems {
     ),
     BottomNavItem(
       icon: Icons.explore_outlined,
-      label: 'اکسپلور',
+      label: 'کاوش',
     ),
     BottomNavItem(
       icon: Icons.person_outline,
-      label: 'پروفایل',
+      label: 'من',
     ),
   ];
 }

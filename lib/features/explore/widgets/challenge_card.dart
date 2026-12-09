@@ -126,7 +126,7 @@ class ChallengeCard extends StatelessWidget {
                       fontSize: 12,
                       color: isRegistrationClosed
                           ? Dk.s(Colors.grey.shade500)
-                          : Dk.s(Colors.grey[700]),
+                          : Dk.s(Colors.grey.shade700),
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

@@ -46,12 +46,19 @@ jobs:
         KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       run: |
         if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/dacko.jks"
+          if ! echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/dacko.jks"; then
+            echo "::error::KEYSTORE_BASE64 is not valid base64 (paste the whole text again, without BEGIN/END lines)"
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/dacko.jks" -storepass "$KEYSTORE_PASSWORD" > /dev/null 2>&1; then
+            echo "::error::Keystore could not be opened: KEYSTORE_PASSWORD is wrong or KEYSTORE_BASE64 is damaged"
+            exit 1
+          fi
           {
             echo "KEYSTORE_PATH=$RUNNER_TEMP/dacko.jks"
             echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
-            [ -n "$KEY_ALIAS" ] && echo "KEY_ALIAS=$KEY_ALIAS"
-            [ -n "$KEY_PASSWORD" ] && echo "KEY_PASSWORD=$KEY_PASSWORD"
+            if [ -n "$KEY_ALIAS" ]; then echo "KEY_ALIAS=$KEY_ALIAS"; fi
+            if [ -n "$KEY_PASSWORD" ]; then echo "KEY_PASSWORD=$KEY_PASSWORD"; fi
           } >> "$GITHUB_ENV"
         elif [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.ref }}" = "refs/heads/master" ]; then
           # روی main نسخهٔ منتشرشدنی ساخته می‌شود؛ بدون کلید اصلی نباید بیلد شود

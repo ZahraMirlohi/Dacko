@@ -13,7 +13,9 @@ import '../models/user_personality.dart';
 import '/core/dk.dart';
 
 class PersonalityScreen extends StatefulWidget {
-  const PersonalityScreen({super.key});
+  /// بار اول (قبل از هم‌مسیریابی): بدون پر کردن اطلاعات نمی‌شود خارج شد
+  final bool mandatory;
+  const PersonalityScreen({super.key, this.mandatory = false});
 
   @override
   State<PersonalityScreen> createState() => _PersonalityScreenState();
@@ -153,6 +155,15 @@ class _PersonalityScreenState extends State<PersonalityScreen> {
 
   Future<void> _savePersonality() async {
     if (_userId == null) return;
+
+    if (widget.mandatory &&
+        (_selectedGender == Gender.other ||
+            _selectedPersonalities.isEmpty ||
+            _interests.isEmpty)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.tr('pm.pe.required'))));
+      return;
+    }
 
     setState(() {
       _isSaving = true;
@@ -312,7 +323,9 @@ class _PersonalityScreenState extends State<PersonalityScreen> {
     final theme = context.watch<ThemeProvider>();
     final accent = theme.effectivePrimary;
 
-    return BottomSafe(child: Scaffold(
+    return PopScope(
+      canPop: !widget.mandatory,
+      child: BottomSafe(child: Scaffold(
       backgroundColor: theme.backgroundColor,
       body: SafeArea(
         child: _isLoading
@@ -337,7 +350,7 @@ class _PersonalityScreenState extends State<PersonalityScreen> {
                 ),
               ),
       ),
-    ));
+    )));
   }
 
   Widget _buildTopBar(ThemeProvider theme, Color accent) {
@@ -345,8 +358,10 @@ class _PersonalityScreenState extends State<PersonalityScreen> {
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Row(
         children: [
-          _backButton(theme),
-          const SizedBox(width: 12),
+          if (!widget.mandatory) ...[
+            _backButton(theme),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Text(
               context.tr('pm.pe.title'),

@@ -69,7 +69,7 @@ class _BuddyFinderScreenState extends State<BuddyFinderScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
-    _loadData();
+    _start();
   }
 
   @override

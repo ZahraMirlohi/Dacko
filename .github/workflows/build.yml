@@ -2,9 +2,10 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'redesign/**' ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -52,7 +53,7 @@ jobs:
             [ -n "$KEY_ALIAS" ] && echo "KEY_ALIAS=$KEY_ALIAS"
             [ -n "$KEY_PASSWORD" ] && echo "KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
-        elif [ "${{ github.event_name }}" = "push" ]; then
+        elif [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.ref }}" = "refs/heads/master" ]; then
           # روی main نسخهٔ منتشرشدنی ساخته می‌شود؛ بدون کلید اصلی نباید بیلد شود
           echo "::error::Release signing secrets are missing (KEYSTORE_BASE64, KEYSTORE_PASSWORD)"
           exit 1

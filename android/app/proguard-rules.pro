@@ -54,7 +54,7 @@
 }
 
 # Keep all classes in your app package
--keep class com.example.inner_hero_app.** { *; }
+-keep class com.dacko.app.** { *; }
 
 # Keep all classes that are used in Gson
 -keep class com.google.gson.** { *; }

@@ -1,7 +1,7 @@
 <!-- android/app/src/main/AndroidManifest.xml -->
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.example.inner_hero_app">
+    package="com.dacko.app">
     
     <!-- ✅ مجوزها -->
     <uses-permission android:name="android.permission.INTERNET" />

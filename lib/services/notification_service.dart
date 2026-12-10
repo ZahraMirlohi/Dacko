@@ -127,7 +127,9 @@ class NotificationService {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setStringList(_kDone, [_todayKey(), ...ids]);
-    } catch (_) {}
+    } catch (e, stk) {
+      Log.w('notif', '_saveDone failed', error: e, stack: stk);
+    }
   }
 
   /// با هر تیک یا برداشتن تیک صدا زده می‌شود؛ یادآورها بی‌صدا دوباره چیده می‌شوند

@@ -265,8 +265,17 @@ extension TodayTabStateCalculateData on TodayTabState {
   Future<void> _markHabitCompleted(Habit habit) async {
     if (!mounted || !_isViewingToday) return;
 
-    // اگر هیچ‌کدام از سطح‌های کامل/نیمه/پایه تعریف نشده، فقط تیک می‌خورد (بدون پرسش)
-    bool defined(String? v) => v != null && v.trim().isNotEmpty;
+    // اگر کاربر هیچ‌کدام از سطح‌های کامل/نیمه/پایه را ننوشته، فقط تیک می‌خورد (بدون پرسش).
+    // متن پیش‌فرض (که عادت‌های قدیمی ذخیره کرده‌اند) هم «ننوشته» حساب می‌شود.
+    final isPlain = habit.questId == null && habit.challengeId == null;
+    final defaults = <String>{
+      for (final k in const ['af.level.full_hint', 'af.level.half_hint', 'af.level.basic_hint'])
+        for (final l in const ['fa', 'en']) AppStrings.t(l, k),
+    };
+    bool defined(String? v) {
+      final t = v?.trim() ?? '';
+      return t.isNotEmpty && !(isPlain && defaults.contains(t));
+    }
     final hasLevels = defined(habit.fullDescription) ||
         defined(habit.halfDescription) ||
         defined(habit.basicDescription);

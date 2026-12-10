@@ -2,9 +2,10 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'redesign/**' ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -40,10 +41,29 @@ jobs:
     - name: Prepare signing key
       env:
         KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       run: |
-        if [ -n "$KEYSTORE_BASE64" ]; then
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/dacko.jks"
-          echo "KEYSTORE_PATH=$RUNNER_TEMP/dacko.jks" >> "$GITHUB_ENV"
+        if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+          if ! echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/dacko.jks"; then
+            echo "::error::KEYSTORE_BASE64 is not valid base64 (paste the whole text again, without BEGIN/END lines)"
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/dacko.jks" -storepass "$KEYSTORE_PASSWORD" > /dev/null 2>&1; then
+            echo "::error::Keystore could not be opened: KEYSTORE_PASSWORD is wrong or KEYSTORE_BASE64 is damaged"
+            exit 1
+          fi
+          {
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/dacko.jks"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            if [ -n "$KEY_ALIAS" ]; then echo "KEY_ALIAS=$KEY_ALIAS"; fi
+            if [ -n "$KEY_PASSWORD" ]; then echo "KEY_PASSWORD=$KEY_PASSWORD"; fi
+          } >> "$GITHUB_ENV"
+        elif [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.ref }}" = "refs/heads/master" ]; then
+          # روی main نسخهٔ منتشرشدنی ساخته می‌شود؛ بدون کلید اصلی نباید بیلد شود
+          echo "::error::Release signing secrets are missing (KEYSTORE_BASE64, KEYSTORE_PASSWORD)"
+          exit 1
         else
           echo "KEYSTORE_BASE64 secret not set: falling back to debug signing"
         fi

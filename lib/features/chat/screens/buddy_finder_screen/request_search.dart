@@ -123,6 +123,43 @@ extension _BuddyFinderScreenStateRequestSearch on _BuddyFinderScreenState {
     }
   }
 
+  // بار اول: اگر پروفایل شخصیت پر نشده، کاربر را به صفحهٔ شخصیت می‌بریم و تا پر نکند وارد نمی‌شود
+  Future<void> _start() async {
+    if (await _ensurePersonality()) _loadData();
+  }
+
+  Future<bool> _ensurePersonality() async {
+    final user = await _matcherService.getCurrentUser();
+    if (user == null) return true;
+    bool filled = true;
+    try {
+      final row = await _supabaseClient
+          .from('user_personalities')
+          .select('gender, personality_types')
+          .eq('user_id', user.id)
+          .maybeSingle();
+      final g = row?['gender']?.toString().split('.').last;
+      final types = row?['personality_types'];
+      filled = row != null &&
+          (g == 'male' || g == 'female' || (types is List && types.isNotEmpty));
+    } catch (e, stk) {
+      // خطای شبکه: مسیر را نبند و فرم خالی هم روی داده‌های قبلی ننویس
+      Log.e('buddy_finder', 'personality check failed', error: e, stack: stk);
+      return true;
+    }
+    if (filled || !mounted) return true;
+    final ok = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const PersonalityScreen(mandatory: true)),
+    );
+    if (!mounted) return false;
+    if (ok != true) {
+      Navigator.pop(context, false);
+      return false;
+    }
+    return true;
+  }
+
   // ==================== بارگذاری داده‌ها ====================
   Future<void> _loadData() async {
     final user = await _matcherService.getCurrentUser();

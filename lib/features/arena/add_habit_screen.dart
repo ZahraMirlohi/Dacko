@@ -208,9 +208,8 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     );
   }
 
-  /// اگر کاربر چیزی ننوشته باشد، همان متن پیش‌فرض سطح ذخیره می‌شود (مثل قبل).
-  String _orDefault(String? value, String hintKey) =>
-      (value == null || value.trim().isEmpty) ? context.tr(hintKey) : value;
+  /// اگر کاربر چیزی ننوشته باشد خالی ذخیره می‌شود (و موقع تیک زدن سه سطح پرسیده نمی‌شود).
+  String _orDefault(String? value, String hintKey) => value?.trim() ?? '';
 
   Future<void> _saveHabit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -230,7 +229,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
       if (user != null && mounted) {
         final habit = Habit(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          id: SyncProvider.newId(), // UUID واقعی؛ آی‌دی عددی با ستون uuid سرور جور نیست
           userId: user.id,
           title: _titleController.text,
           description: _descriptionController.text,
